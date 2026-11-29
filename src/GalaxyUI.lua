@@ -722,6 +722,7 @@ function SectionMethods:CreatePlayerDropdown(options)
         if options.NotifyJoins then notify("joined", player) end
         if selectedSet[player.UserId] then
             table.insert(selected, player)
+            updateSummary()
             notify("rejoined", player)
             if options.Callback then options.Callback(api:Get()) end
         end
