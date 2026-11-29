@@ -11,6 +11,7 @@ local Galaxy = require(ReplicatedStorage:WaitForChild("GalaxyUI"))
 -- Create the window first so the compact loading card can sit above it.
 local UI = Galaxy.new({
     Name = "GalaxyShowcase",
+    UnlockMouse = true,
     Title = "GALAXY UI",
     Subtitle = "Component showcase • v" .. Galaxy.Version,
     Size = UDim2.fromOffset(820, 560),
@@ -47,11 +48,11 @@ Loading:SetProgress(0.2, "Creating navigation")
 task.wait(0.15)
 
 -- Tabs
-local MainTab = UI:CreateTab("Overview", "✦")
-local ControlsTab = UI:CreateTab("Components", "☷")
-local PlayersTab = UI:CreateTab("Players", "♙")
-local VisualTab = UI:CreateTab("Appearance", "◈")
-local SettingsTab = UI:CreateTab("Settings", "⚙")
+local MainTab = UI:CreateTab("Overview", "house")
+local ControlsTab = UI:CreateTab("Components", "sliders-horizontal")
+local PlayersTab = UI:CreateTab("Players", "users")
+local VisualTab = UI:CreateTab("Appearance", "palette")
+local SettingsTab = UI:CreateTab("Settings", "settings")
 
 Loading:SetProgress(0.45, "Building component showcase")
 task.wait(0.15)
@@ -68,6 +69,7 @@ local StatusLabel = Welcome:CreateLabel("Status: ready")
 
 Welcome:CreateButton({
     Name = "Send test notification",
+    Icon = "bell",
     Callback = function()
         UI:Notify({
             Title = "Galaxy UI",
@@ -93,6 +95,7 @@ local BasicSection = ControlsTab:CreateSection("Basic controls")
 
 BasicSection:CreateButton({
     Name = "Button • click me",
+    Icon = "mouse-pointer-click",
     Callback = function()
         print("[Galaxy Showcase] Button clicked")
         UI:Notify({ Title = "Button", Content = "You clicked the example button." })
