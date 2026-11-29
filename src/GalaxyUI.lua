@@ -81,29 +81,39 @@ local function makeText(parent, text, size, color, font)
     }, parent)
 end
 
-local function connectDrag(handle, target)
+local function connectDrag(handle, target, connections)
     local dragging, dragInput, startPosition, startFrame
-    handle.InputBegan:Connect(function(input)
+    local began = handle.InputBegan:Connect(function(input)
         if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
             dragging = true
             startPosition = input.Position
             startFrame = target.Position
-            input.Changed:Connect(function()
-                if input.UserInputState == Enum.UserInputState.End then dragging = false end
+            local ended
+            ended = input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then
+                    dragging = false
+                    if ended then ended:Disconnect() end
+                end
             end)
+            if connections then table.insert(connections, ended) end
         end
     end)
-    handle.InputChanged:Connect(function(input)
+    local changed = handle.InputChanged:Connect(function(input)
         if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
             dragInput = input
         end
     end)
-    UserInputService.InputChanged:Connect(function(input)
+    local globalChanged = UserInputService.InputChanged:Connect(function(input)
         if dragging and input == dragInput then
             local delta = input.Position - startPosition
             target.Position = UDim2.new(startFrame.X.Scale, startFrame.X.Offset + delta.X, startFrame.Y.Scale, startFrame.Y.Offset + delta.Y)
         end
     end)
+    if connections then
+        table.insert(connections, began)
+        table.insert(connections, changed)
+        table.insert(connections, globalChanged)
+    end
 end
 
 local function mergeTheme(base, overrides)
@@ -194,7 +204,7 @@ function Galaxy.new(config)
     }, top)
     corner(close, 8)
     close.MouseButton1Click:Connect(function() self:Destroy() end)
-    connectDrag(top, main)
+    connectDrag(top, main, self.Connections)
 
     local sidebar = create("Frame", {
         Name = "Sidebar",
@@ -303,10 +313,10 @@ function Galaxy:Notify(options)
 end
 
 function Galaxy:CreateTab(name, icon)
-    local tab = setmetatable({ Name = name, Sections = {} }, TabMethods)
+    local tab = setmetatable({ Name = name, Sections = {}, Icon = icon }, TabMethods)
     local button = create("TextButton", {
         Name = name .. "Tab",
-        Text = (icon and (icon .. "  ") or "") .. name,
+        Text = name,
         TextSize = 12,
         Font = Enum.Font.GothamSemibold,
         TextColor3 = self.Theme.Muted,
@@ -319,6 +329,24 @@ function Galaxy:CreateTab(name, icon)
     }, self.TabList)
     padding(button, 10, 8, 0, 0)
     corner(button, 8)
+    if icon then
+        local iconId = tostring(icon)
+        if not iconId:find("rbxassetid://", 1, true) then
+            iconId = "rbxassetid://" .. iconId
+        end
+        local image = create("ImageLabel", {
+            Name = "TabIcon",
+            BackgroundTransparency = 1,
+            Image = iconId,
+            ImageColor3 = self.Theme.Muted,
+            ScaleType = Enum.ScaleType.Fit,
+            Size = UDim2.fromOffset(16, 16),
+            Position = UDim2.new(0, 10, 0.5, -8),
+        }, button)
+        button.TextXAlignment = Enum.TextXAlignment.Left
+        button.Text = "      " .. name
+        tab.IconImage = image
+    end
     tab.Button = button
     local page = create("ScrollingFrame", {
         Name = name .. "Page",
@@ -338,9 +366,11 @@ function Galaxy:CreateTab(name, icon)
         for _, other in ipairs(self.Library.Tabs) do
             other.Page.Visible = false
             tween(other.Button, 0.15, { BackgroundTransparency = 1, TextColor3 = self.Library.Theme.Muted })
+            if other.IconImage then other.IconImage.ImageColor3 = self.Library.Theme.Muted end
         end
         page.Visible = true
         tween(button, 0.15, { BackgroundColor3 = self.Library.Theme.Accent, BackgroundTransparency = 0.82, TextColor3 = self.Library.Theme.Text })
+        if self.IconImage then self.IconImage.ImageColor3 = self.Library.Theme.Text end
         self.Library.SelectedTab = self
     end
     tab.Library = self
@@ -529,7 +559,10 @@ function SectionMethods:CreateSlider(options)
     options = options or {}
     local min = options.Min or 0
     local max = options.Max or 100
+    assert(max >= min, "Slider Max must be greater than or equal to Min")
     local value = math.clamp(options.Default or min, min, max)
+    local range = max - min
+    local step = math.max(tonumber(options.Step) or 1, 0.000001)
     local frame = newControl(self, 54)
     local label = makeText(frame, options.Name or "Slider", 11, self.Library.Theme.Text)
     label.Position = UDim2.fromOffset(10, 3)
@@ -544,16 +577,21 @@ function SectionMethods:CreateSlider(options)
         Position = UDim2.fromOffset(10, 31), Size = UDim2.new(1, -20, 0, 7),
     }, frame)
     corner(track, 5)
-    local fill = create("Frame", { BackgroundColor3 = self.Library.Theme.Accent, BorderSizePixel = 0, Size = UDim2.fromScale((value-min)/(max-min), 1) }, track)
+    local initialAlpha = range == 0 and 0 or (value - min) / range
+    local fill = create("Frame", { BackgroundColor3 = self.Library.Theme.Accent, BorderSizePixel = 0, Size = UDim2.fromScale(initialAlpha, 1) }, track)
     corner(fill, 5)
     local dragging = false
     local function setFromX(x)
-        local alpha = math.clamp((x - track.AbsolutePosition.X) / track.AbsoluteSize.X, 0, 1)
-        local nextValue = min + (max-min) * alpha
-        local step = options.Step or 1
-        value = math.clamp(math.floor(nextValue / step + 0.5) * step, min, max)
+        if range == 0 or track.AbsoluteSize.X <= 0 then
+            value = min
+        else
+            local alpha = math.clamp((x - track.AbsolutePosition.X) / track.AbsoluteSize.X, 0, 1)
+            local nextValue = min + range * alpha
+            value = math.clamp(min + math.floor((nextValue - min) / step + 0.5) * step, min, max)
+        end
+        local currentAlpha = range == 0 and 0 or (value - min) / range
         valueLabel.Text = tostring(value)
-        tween(fill, 0.08, { Size = UDim2.fromScale((value-min)/(max-min), 1) })
+        tween(fill, 0.08, { Size = UDim2.fromScale(currentAlpha, 1) })
         if options.Callback then options.Callback(value) end
     end
     track.MouseButton1Down:Connect(function(x) dragging = true; setFromX(x) end)
@@ -563,7 +601,19 @@ function SectionMethods:CreateSlider(options)
     table.insert(self.Library.Connections, UserInputService.InputEnded:Connect(function(input)
         if input.UserInputType == Enum.UserInputType.MouseButton1 then dragging = false end
     end))
-    return { Get = function() return value end, Set = function(_, v) setFromX(track.AbsolutePosition.X + track.AbsoluteSize.X * ((math.clamp(v,min,max)-min)/(max-min))) end }
+    return {
+        Get = function() return value end,
+        Set = function(_, v, silent)
+            value = math.clamp(tonumber(v) or min, min, max)
+            if range > 0 then
+                value = math.clamp(min + math.floor((value - min) / step + 0.5) * step, min, max)
+            end
+            local alpha = range == 0 and 0 or (value - min) / range
+            valueLabel.Text = tostring(value)
+            fill.Size = UDim2.fromScale(alpha, 1)
+            if not silent and options.Callback then options.Callback(value) end
+        end,
+    }
 end
 
 function SectionMethods:CreateInput(options)
