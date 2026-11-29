@@ -17,6 +17,59 @@ local RunService = game:GetService("RunService")
 
 local LocalPlayer = Players.LocalPlayer
 
+-- Optional Lucide icon pack (same icon data format used by Obsidian).
+-- If the remote pack is unavailable, the library continues to work with Roblox asset IDs.
+local LucideIcons
+pcall(function()
+    local source = game:HttpGet("https://raw.githubusercontent.com/deividcomsono/lucide-roblox-direct/refs/heads/main/source.lua")
+    local chunk = assert(loadstring(source))
+    LucideIcons = chunk()
+end)
+
+local function resolveIcon(iconName)
+    if iconName == nil then return nil end
+
+    if typeof(iconName) == "number" then
+        return {
+            Url = "rbxassetid://" .. tostring(iconName),
+            ImageRectOffset = Vector2.zero,
+            ImageRectSize = Vector2.zero,
+        }
+    end
+
+    if typeof(iconName) ~= "string" or iconName == "" then return nil end
+
+    if iconName:match("^%d+$") or iconName:match("^rbxassetid://") or iconName:match("^rbxthumb://") then
+        local url = iconName:match("^%d+$") and ("rbxassetid://" .. iconName) or iconName
+        return {
+            Url = url,
+            ImageRectOffset = Vector2.zero,
+            ImageRectSize = Vector2.zero,
+        }
+    end
+
+    if LucideIcons and LucideIcons.GetAsset then
+        local ok, data = pcall(LucideIcons.GetAsset, iconName)
+        if ok then return data end
+    end
+
+    return nil
+end
+
+local function applyIcon(image, iconName)
+    local data = resolveIcon(iconName)
+    if not data then
+        image.Visible = false
+        return false
+    end
+
+    image.Image = data.Url or ""
+    image.ImageRectOffset = data.ImageRectOffset or Vector2.zero
+    image.ImageRectSize = data.ImageRectSize or Vector2.zero
+    image.Visible = true
+    return true
+end
+
 local DEFAULT_THEME = {
     Background = Color3.fromRGB(13, 14, 20),
     Surface = Color3.fromRGB(20, 22, 31),
@@ -330,19 +383,15 @@ function Galaxy:CreateTab(name, icon)
     padding(button, 10, 8, 0, 0)
     corner(button, 8)
     if icon then
-        local iconId = tostring(icon)
-        if not iconId:find("rbxassetid://", 1, true) then
-            iconId = "rbxassetid://" .. iconId
-        end
         local image = create("ImageLabel", {
             Name = "TabIcon",
             BackgroundTransparency = 1,
-            Image = iconId,
             ImageColor3 = self.Theme.Muted,
             ScaleType = Enum.ScaleType.Fit,
             Size = UDim2.fromOffset(16, 16),
             Position = UDim2.new(0, 10, 0.5, -8),
         }, button)
+        applyIcon(image, icon)
         button.TextXAlignment = Enum.TextXAlignment.Left
         button.Text = "      " .. name
         tab.IconImage = image
@@ -515,6 +564,19 @@ function SectionMethods:CreateButton(options)
         Text = options.Name or "Button", TextColor3 = self.Library.Theme.Text,
         Font = Enum.Font.GothamSemibold, TextSize = 12, AutoButtonColor = false,
     }, frame)
+    if options.Icon then
+        local iconImage = create("ImageLabel", {
+            Name = "ButtonIcon",
+            BackgroundTransparency = 1,
+            ImageColor3 = self.Library.Theme.Accent2,
+            ScaleType = Enum.ScaleType.Fit,
+            Size = UDim2.fromOffset(15, 15),
+            Position = UDim2.new(0, 10, 0.5, -7),
+        }, button)
+        applyIcon(iconImage, options.Icon)
+        button.TextXAlignment = Enum.TextXAlignment.Left
+        button.Text = "      " .. (options.Name or "Button")
+    end
     button.MouseEnter:Connect(function() tween(frame, 0.12, { BackgroundColor3 = self.Library.Theme.SurfaceHover }) end)
     button.MouseLeave:Connect(function() tween(frame, 0.12, { BackgroundColor3 = self.Library.Theme.SurfaceAlt }) end)
     button.MouseButton1Click:Connect(function()
