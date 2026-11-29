@@ -315,6 +315,10 @@ function Galaxy:SetVisible(value)
     if self._UpdateMouse then self._UpdateMouse() end
 end
 
+function Galaxy:GetIcon(name)
+    return resolveIcon(name)
+end
+
 function Galaxy:SetTheme(theme)
     self.Theme = mergeTheme(self.Theme, theme)
     local t = self.Theme
@@ -323,7 +327,10 @@ function Galaxy:SetTheme(theme)
     self.Sidebar.BackgroundColor3 = t.Surface
     self.Content.BackgroundColor3 = t.Background
     for _, tab in ipairs(self.Tabs) do
-        tab.Button.TextColor3 = t.Muted
+        tab.Button.TextColor3 = tab == self.SelectedTab and t.Text or t.Muted
+        if tab.IconImage then
+            tab.IconImage.ImageColor3 = tab == self.SelectedTab and t.Text or t.Muted
+        end
         for _, section in ipairs(tab.Sections) do
             section.Frame.BackgroundColor3 = t.Surface
         end
