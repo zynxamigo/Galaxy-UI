@@ -247,6 +247,36 @@ local AccentPicker = ThemeSection:CreateColorPicker({
     end,
 })
 
+local BackgroundInput = ThemeSection:CreateInput({
+    Name = "Background image asset ID",
+    Placeholder = "Roblox image asset ID...",
+    Default = "",
+    Callback = function(value, enterPressed)
+        if enterPressed and value ~= "" then
+            UI:SetBackground(value, 0.18, Color3.fromRGB(12, 8, 24), 0.38)
+            UI:Notify({
+                Title = "Background",
+                Content = "Image background configured. Use a Roblox image asset ID.",
+            })
+        end
+    end,
+})
+
+ThemeSection:CreateButton({
+    Name = "Remove background image",
+    Callback = function()
+        UI:SetBackground(nil)
+        UI:Notify({ Title = "Background", Content = "Solid background restored." })
+    end,
+})
+
+ThemeSection:CreateButton({
+    Name = "Make background darker",
+    Callback = function()
+        UI:SetBackgroundOverlay(Color3.fromRGB(8, 5, 18), 0.25)
+    end,
+})
+
 ThemeSection:CreateButton({
     Name = "Set swatch to cyan",
     Callback = function()
