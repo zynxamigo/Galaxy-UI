@@ -237,6 +237,8 @@ function Galaxy.new(config)
         BorderSizePixel = 0,
     }, main)
     self.Topbar = top
+    top.BackgroundTransparency = config.PanelTransparency or 0.08
+    top.ZIndex = 2
     local title = makeText(top, config.Title or "Galaxy UI", 16, self.Theme.Text, Enum.Font.GothamBold)
     title.Position = UDim2.fromOffset(18, 0)
     title.Size = UDim2.new(1, -150, 1, 0)
@@ -530,8 +532,29 @@ function Galaxy:CreateTab(name, icon)
     create("UIListLayout", { Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder }, page)
     tab.Page = page
     function tab:CreateBlock(blockName, side)
+        if not self._BlockColumns then
+            local columns = create("Frame", {
+                Name = "BlockColumns", BackgroundTransparency = 1,
+                Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
+            }, self.Page)
+            local left = create("Frame", {
+                Name = "LeftBlocks", BackgroundTransparency = 1,
+                Size = UDim2.new(0.49, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
+            }, columns)
+            local right = create("Frame", {
+                Name = "RightBlocks", BackgroundTransparency = 1,
+                Position = UDim2.new(0.51, 0, 0, 0),
+                Size = UDim2.new(0.49, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
+            }, columns)
+            create("UIListLayout", {Padding=UDim.new(0,12),SortOrder=Enum.SortOrder.LayoutOrder}, left)
+            create("UIListLayout", {Padding=UDim.new(0,12),SortOrder=Enum.SortOrder.LayoutOrder}, right)
+            self._BlockColumns = {Left=left,Right=right}
+        end
         local block = self:CreateSection(blockName)
-        block.Side = side or "Left"
+        local sideName = (tostring(side or "Left"):lower() == "right") and "Right" or "Left"
+        block.Side = sideName
+        block.Frame.Parent = self._BlockColumns[sideName]
+        block.Frame.Size = UDim2.new(1, 0, 0, 40)
         return block
     end
     function tab:CreateTabbox(boxName)
