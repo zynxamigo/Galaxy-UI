@@ -367,6 +367,7 @@ function Galaxy:SetBackground(image, imageTransparency, overlayColor, overlayTra
         self.BackgroundImage.Image = ""
         self.BackgroundImage.Visible = false
         self.Content.BackgroundTransparency = 0
+        self.BackgroundOverlay.BackgroundTransparency = 1
     else
         local imageValue = tostring(image)
         if imageValue:match("^%d+$") then
