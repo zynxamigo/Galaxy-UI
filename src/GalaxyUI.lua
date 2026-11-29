@@ -6,6 +6,7 @@
 ]]
 
 local Galaxy = {}
+local TabMethods, SectionMethods
 Galaxy.__index = Galaxy
 Galaxy.Version = "1.0.0"
 
@@ -283,7 +284,7 @@ function Galaxy:Notify(options)
 end
 
 function Galaxy:CreateTab(name, icon)
-    local tab = { Name = name, Sections = {} }
+    local tab = setmetatable({ Name = name, Sections = {} }, TabMethods)
     local button = create("TextButton", {
         Name = name .. "Tab",
         Text = (icon and (icon .. "  ") or "") .. name,
@@ -391,7 +392,7 @@ function Galaxy:CreateLoadingScreen(options)
     return api
 end
 
-local TabMethods = {}
+TabMethods = {}
 TabMethods.__index = TabMethods
 
 function TabMethods:CreateSection(name)
