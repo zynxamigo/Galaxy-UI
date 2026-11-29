@@ -8,7 +8,7 @@
 local Galaxy = {}
 local TabMethods, SectionMethods
 Galaxy.__index = Galaxy
-Galaxy.Version = "1.0.0"
+Galaxy.Version = "1.1.0"
 
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
@@ -259,12 +259,12 @@ function Galaxy.new(config)
     close.MouseButton1Click:Connect(function() self:Destroy() end)
     connectDrag(top, main, self.Connections)
 
+    local sidebarWidth = config.IconSidebar and (config.IconSidebarWidth or 58) or (config.SidebarWidth or 174)
     local sidebar = create("Frame", {
-        Name = "Sidebar",
-        Position = UDim2.fromOffset(0, 54),
-        Size = UDim2.new(0, config.SidebarWidth or 174, 1, -54),
-        BackgroundColor3 = self.Theme.Surface,
-        BorderSizePixel = 0,
+        Name = "Sidebar", Position = UDim2.fromOffset(0, 54),
+        Size = UDim2.new(0, sidebarWidth, 1, -54),
+        BackgroundColor3 = self.Theme.Surface, BackgroundTransparency = config.PanelTransparency or 0.08,
+        BorderSizePixel = 0, ZIndex = 2,
     }, main)
     self.Sidebar = sidebar
     local tabList = create("ScrollingFrame", {
@@ -284,10 +284,10 @@ function Galaxy.new(config)
 
     local content = create("Frame", {
         Name = "Content",
-        Position = UDim2.new(0, config.SidebarWidth or 174, 0, 54),
-        Size = UDim2.new(1, -(config.SidebarWidth or 174), 1, -54),
+        Position = UDim2.new(0, sidebarWidth, 0, 54),
+        Size = UDim2.new(1, -sidebarWidth, 1, -54),
         BackgroundColor3 = self.Theme.Background,
-        BackgroundTransparency = config.BackgroundImage and 1 or 0,
+        BackgroundTransparency = config.BackgroundImage and 1 or (config.PanelTransparency or 0.08),
         BorderSizePixel = 0,
         ClipsDescendants = true,
     }, main)
@@ -307,7 +307,8 @@ function Galaxy.new(config)
         ScaleType = config.BackgroundImageScaleType or Enum.ScaleType.Crop,
         ZIndex = 0,
         Visible = config.BackgroundImage ~= nil and config.BackgroundImage ~= "",
-    }, content)
+    }, main)
+    backgroundImage.Size = UDim2.fromScale(1, 1)
     if config.BackgroundImage then
         local imageValue = tostring(config.BackgroundImage)
         if imageValue:match("^%d+$") then
@@ -326,7 +327,13 @@ function Galaxy.new(config)
         BackgroundTransparency = math.clamp(tonumber(config.BackgroundOverlayTransparency) or 1, 0, 1),
         BorderSizePixel = 0,
         ZIndex = 1,
-    }, content)
+    }, main)
+    backgroundOverlay.Size = UDim2.fromScale(1, 1)
+    backgroundOverlay.ZIndex = 1
+    top.ZIndex = 2
+    sidebar.ZIndex = 2
+    content.ZIndex = 2
+    self.IconSidebar = config.IconSidebar == true
     self.BackgroundOverlay = backgroundOverlay
 
     local notificationHost = create("Frame", {
@@ -366,7 +373,7 @@ function Galaxy:SetBackground(image, imageTransparency, overlayColor, overlayTra
     if image == nil or image == "" then
         self.BackgroundImage.Image = ""
         self.BackgroundImage.Visible = false
-        self.Content.BackgroundTransparency = 0
+        self.Main.BackgroundTransparency = 0
         self.BackgroundOverlay.BackgroundTransparency = 1
     else
         local imageValue = tostring(image)
@@ -377,7 +384,7 @@ function Galaxy:SetBackground(image, imageTransparency, overlayColor, overlayTra
         end
         self.BackgroundImage.Image = imageValue
         self.BackgroundImage.Visible = true
-        self.Content.BackgroundTransparency = 1
+        self.Main.BackgroundTransparency = 1
     end
 
     if imageTransparency ~= nil then
@@ -466,7 +473,7 @@ function Galaxy:CreateTab(name, icon)
     local tab = setmetatable({ Name = name, Sections = {}, Icon = icon }, TabMethods)
     local button = create("TextButton", {
         Name = name .. "Tab",
-        Text = name,
+        Text = self.IconSidebar and "" or name,
         TextSize = 12,
         Font = Enum.Font.GothamSemibold,
         TextColor3 = self.Theme.Muted,
@@ -474,10 +481,10 @@ function Galaxy:CreateTab(name, icon)
         BackgroundColor3 = self.Theme.Surface,
         BackgroundTransparency = 1,
         BorderSizePixel = 0,
-        Size = UDim2.new(1, 0, 0, 38),
+        Size = UDim2.new(1, 0, 0, self.IconSidebar and 42 or 38),
         AutoButtonColor = false,
     }, self.TabList)
-    padding(button, 10, 8, 0, 0)
+    padding(button, self.IconSidebar and 0 or 10, self.IconSidebar and 0 or 8, 0, 0)
     corner(button, 8)
     if icon then
         local image = create("ImageLabel", {
@@ -485,12 +492,26 @@ function Galaxy:CreateTab(name, icon)
             BackgroundTransparency = 1,
             ImageColor3 = self.Theme.Muted,
             ScaleType = Enum.ScaleType.Fit,
-            Size = UDim2.fromOffset(16, 16),
-            Position = UDim2.new(0, 10, 0.5, -8),
+            Size = UDim2.fromOffset(self.IconSidebar and 20 or 16, self.IconSidebar and 20 or 16),
+            Position = self.IconSidebar and UDim2.new(0.5, -10, 0.5, -10) or UDim2.new(0, 10, 0.5, -8),
         }, button)
         applyIcon(image, icon)
-        button.TextXAlignment = Enum.TextXAlignment.Left
-        button.Text = "      " .. name
+        if self.IconSidebar then
+            local tip = create("TextLabel", {
+                Name="TabTooltip", Text=name, Visible=false, ZIndex=50,
+                BackgroundColor3=self.Theme.SurfaceAlt, TextColor3=self.Theme.Text,
+                Font=Enum.Font.GothamSemibold, TextSize=11,
+                AutomaticSize=Enum.AutomaticSize.X, Size=UDim2.fromOffset(0,28),
+                Position=UDim2.new(1,8,0.5,-14),
+            }, button)
+            padding(tip,10,10,0,0); corner(tip,6); stroke(tip,self.Theme.Border)
+            button.MouseEnter:Connect(function() tip.Visible=true; tween(button,0.12,{BackgroundTransparency=0.7}) end)
+            button.MouseLeave:Connect(function() tip.Visible=false; if self.SelectedTab~=tab then tween(button,0.12,{BackgroundTransparency=1}) end end)
+            tab.Tooltip=tip
+        else
+            button.TextXAlignment = Enum.TextXAlignment.Left
+            button.Text = "      " .. name
+        end
         tab.IconImage = image
     end
     tab.Button = button
@@ -508,6 +529,14 @@ function Galaxy:CreateTab(name, icon)
     padding(page, 16, 16, 16, 16)
     create("UIListLayout", { Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder }, page)
     tab.Page = page
+    function tab:CreateBlock(blockName, side)
+        local block = self:CreateSection(blockName)
+        block.Side = side or "Left"
+        return block
+    end
+    function tab:CreateTabbox(boxName)
+        return self:CreateSection(boxName)
+    end
     function tab:Select()
         for _, other in ipairs(self.Library.Tabs) do
             other.Page.Visible = false
@@ -515,7 +544,9 @@ function Galaxy:CreateTab(name, icon)
             if other.IconImage then other.IconImage.ImageColor3 = self.Library.Theme.Muted end
         end
         page.Visible = true
-        tween(button, 0.15, { BackgroundColor3 = self.Library.Theme.Accent, BackgroundTransparency = 0.82, TextColor3 = self.Library.Theme.Text })
+        page.Position = UDim2.fromOffset(0, 8)
+        tween(page, 0.2, {Position = UDim2.fromOffset(0, 0)})
+        tween(button, 0.18, { BackgroundColor3 = self.Library.Theme.Accent, BackgroundTransparency = self.Library.IconSidebar and 0.68 or 0.82, TextColor3 = self.Library.Theme.Text })
         if self.IconImage then self.IconImage.ImageColor3 = self.Library.Theme.Text end
         self.Library.SelectedTab = self
     end
@@ -841,142 +872,100 @@ end
 
 function SectionMethods:CreatePlayerDropdown(options)
     options = options or {}
-    local selected = {}
-    local selectedSet = {}
-    local expanded = false
-    local maxPlayers = options.MaxPlayers or math.huge
-    local frame = newControl(self, 38)
+    local selected, selectedSet, departed = {}, {}, {}
+    local expanded, maxPlayers = false, options.MaxPlayers or math.huge
+    local rowHeight = options.RowHeight or 42
+    local frame = newControl(self, 44)
     frame.ClipsDescendants = true
-    local header = create("TextButton", { BackgroundTransparency = 1, Text = "", Size = UDim2.fromScale(1, 1), AutoButtonColor = false }, frame)
+    local header = create("TextButton", {BackgroundColor3=self.Library.Theme.SurfaceHover, BackgroundTransparency=0.12, Text="", Size=UDim2.new(1,0,0,42), AutoButtonColor=false}, frame)
+    corner(header,7)
     local title = makeText(header, options.Name or "Players", 12, self.Library.Theme.Text)
-    title.Position = UDim2.fromOffset(10, 0); title.Size = UDim2.new(0.55, -10, 0, 36)
-    local summary = makeText(header, "0 selected  ▾", 11, self.Library.Theme.Muted)
-    summary.TextXAlignment = Enum.TextXAlignment.Right
-    summary.Position = UDim2.new(0.55, 0, 0, 0); summary.Size = UDim2.new(0.45, -10, 0, 36)
-    local list = create("ScrollingFrame", {
-        BackgroundTransparency = 1, BorderSizePixel = 0,
-        Position = UDim2.fromOffset(8, 40), Size = UDim2.new(1, -16, 0, 0),
-        ScrollBarThickness = 3, ScrollBarImageColor3 = self.Library.Theme.Accent,
-        CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y,
-    }, frame)
-    create("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.Name }, list)
-    local api = {}
-    local function updateSummary()
-        summary.Text = tostring(#selected) .. " selected  " .. (expanded and "▴" or "▾")
+    title.Position=UDim2.fromOffset(11,0); title.Size=UDim2.new(0.5,-10,1,0)
+    local summary=makeText(header,"0 selected   ▾",11,self.Library.Theme.Accent2)
+    summary.TextXAlignment=Enum.TextXAlignment.Right; summary.Position=UDim2.new(0.5,0,0,0); summary.Size=UDim2.new(0.5,-12,1,0)
+    local list=create("ScrollingFrame",{BackgroundTransparency=1,BorderSizePixel=0,Position=UDim2.fromOffset(7,48),Size=UDim2.new(1,-14,0,0),ScrollBarThickness=4,ScrollBarImageColor3=self.Library.Theme.Accent,CanvasSize=UDim2.new(),AutomaticCanvasSize=Enum.AutomaticSize.Y},frame)
+    create("UIListLayout",{Padding=UDim.new(0,5),SortOrder=Enum.SortOrder.Name},list)
+    local api={}
+    local function notify(action, display)
+        if options.Notify == false then return end
+        self.Library:Notify({Title=options.Name or "Players",Content=display.." "..action,Color=action=="left" and self.Library.Theme.Danger or self.Library.Theme.Success,Duration=3})
     end
-    local function isCurrent(player)
-        return player and player.Parent == Players
-    end
-    local function notify(action, player)
-        if options.Notify ~= false then
-            self.Library:Notify({
-                Title = options.Name or "Player list",
-                Content = player.DisplayName .. " (" .. player.Name .. ") " .. action,
-                Color = action == "joined" and self.Library.Theme.Success or self.Library.Theme.Warning,
-                Duration = 3,
-            })
-        end
-        if options.OnPlayerRejoin and action == "rejoined" then options.OnPlayerRejoin(player) end
-        if options.OnPlayerLeave and action == "left" then options.OnPlayerLeave(player) end
+    local function thumb(id)
+        local ok,url=pcall(function() return Players:GetUserThumbnailAsync(id,Enum.ThumbnailType.HeadShot,Enum.ThumbnailSize.Size48x48) end)
+        return ok and url or ""
     end
     local function render()
-        for _, child in ipairs(list:GetChildren()) do if child:IsA("Frame") then child:Destroy() end end
-        local current = Players:GetPlayers()
-        table.sort(current, function(a,b) return a.Name:lower() < b.Name:lower() end)
-        for _, player in ipairs(current) do
-            local row = create("Frame", {
-                BackgroundColor3 = self.Library.Theme.SurfaceAlt,
-                BorderSizePixel = 0, Size = UDim2.new(1, -4, 0, 34),
-            }, list)
-            corner(row, 6)
-            local chosen = selectedSet[player.UserId] == true
-            local name = makeText(row, player.DisplayName .. "  @" .. player.Name, 10, self.Library.Theme.Text)
-            name.Position = UDim2.fromOffset(9, 0); name.Size = UDim2.new(1, -48, 1, 0)
-            local check = create("TextButton", {
-                Text = chosen and "✓" or "+", TextSize = 15, Font = Enum.Font.GothamBold,
-                TextColor3 = chosen and self.Library.Theme.Success or self.Library.Theme.Muted,
-                BackgroundTransparency = 1, Size = UDim2.fromOffset(32, 30),
-                Position = UDim2.new(1, -36, 0, 2),
-            }, row)
-            check.MouseButton1Click:Connect(function()
-                if selectedSet[player.UserId] then
-                    selectedSet[player.UserId] = nil
-                    for i, p in ipairs(selected) do if p.UserId == player.UserId then table.remove(selected, i); break end end
-                else
-                    if #selected >= maxPlayers then
-                        self.Library:Notify({ Title = "Player limit", Content = "Maximum selected players: " .. tostring(maxPlayers), Color = self.Library.Theme.Warning })
-                        return
-                    end
-                    selectedSet[player.UserId] = true
-                    table.insert(selected, player)
-                end
-                updateSummary(); render()
-                if options.Callback then options.Callback(api:Get()) end
-            end)
-        end
-        updateSummary()
-    end
-    function api:Get()
-        local result = {}
-        for _, player in ipairs(selected) do if isCurrent(player) then table.insert(result, player) end end
-        return result
-    end
-    function api:GetUserIds()
-        local result = {}
-        for _, player in ipairs(selected) do table.insert(result, player.UserId) end
-        return result
-    end
-    function api:SetMaxPlayers(limit)
-        maxPlayers = math.max(0, tonumber(limit) or math.huge)
-        while #selected > maxPlayers do
-            local removed = table.remove(selected)
-            selectedSet[removed.UserId] = nil
-        end
-        render()
-    end
-    function api:Clear()
-        table.clear(selected); table.clear(selectedSet); render()
-        if options.Callback then options.Callback({}) end
-    end
-    function api:Refresh() render() end
-    header.MouseButton1Click:Connect(function()
-        expanded = not expanded
-        list.Size = UDim2.new(1, -16, 0, expanded and math.min(#Players:GetPlayers() * 38, options.MaxHeight or 190) or 0)
-        frame.Size = UDim2.new(1, 0, 0, expanded and (48 + math.min(#Players:GetPlayers() * 38, options.MaxHeight or 190)) or 38)
-        updateSummary()
-    end)
-    local function addPlayer(player)
-        render()
-        if options.NotifyJoins then notify("joined", player) end
-        if selectedSet[player.UserId] then
-            table.insert(selected, player)
-            updateSummary()
-            notify("rejoined", player)
-            if options.Callback then options.Callback(api:Get()) end
-        end
-    end
-    local function removePlayer(player)
-        local wasSelected = selectedSet[player.UserId] == true
-        if wasSelected then
-            for i, p in ipairs(selected) do if p.UserId == player.UserId then table.remove(selected, i); break end end
-        end
-        render()
-        if wasSelected then
-            notify("left", player)
-            if options.KeepSelection ~= false then
-                selectedSet[player.UserId] = true
-                if options.Callback then options.Callback(api:Get()) end
+        for _,v in ipairs(list:GetChildren()) do if v:IsA("Frame") then v:Destroy() end end
+        local records={}
+        for _,p in ipairs(Players:GetPlayers()) do table.insert(records,{UserId=p.UserId,Name=p.Name,DisplayName=p.DisplayName,Player=p,Online=true}) end
+        for id,r in pairs(departed) do if selectedSet[id] then table.insert(records,r) end end
+        table.sort(records,function(x,y) return x.Name:lower()<y.Name:lower() end)
+        for _,r in ipairs(records) do
+            local online=r.Online
+            local chosen=selectedSet[r.UserId]==true
+            local row=create("Frame",{BackgroundColor3=online and (chosen and self.Library.Theme.Accent or self.Library.Theme.SurfaceAlt) or self.Library.Theme.Danger,BackgroundTransparency=online and (chosen and 0.78 or 0) or 0.78,BorderSizePixel=0,Size=UDim2.new(1,-3,0,rowHeight)},list)
+            corner(row,7)
+            local avatar=create("ImageLabel",{Name="Avatar",BackgroundColor3=self.Library.Theme.SurfaceHover,Image=thumb(r.UserId),Size=UDim2.fromOffset(30,30),Position=UDim2.fromOffset(6,6),ScaleType=Enum.ScaleType.Crop},row)
+            corner(avatar,15)
+            local dot=create("Frame",{BackgroundColor3=online and self.Library.Theme.Success or self.Library.Theme.Danger,BorderSizePixel=0,Size=UDim2.fromOffset(8,8),Position=UDim2.fromOffset(29,28),ZIndex=3},row); corner(dot,5)
+            local name=makeText(row,r.DisplayName.."  @"..r.Name,10,online and self.Library.Theme.Text or self.Library.Theme.Danger)
+            name.Position=UDim2.fromOffset(44,0); name.Size=UDim2.new(1,-112,1,0)
+            if not online then
+                local offline=makeText(row,"OFFLINE",8,self.Library.Theme.Danger,Enum.Font.GothamBold)
+                offline.TextXAlignment=Enum.TextXAlignment.Right; offline.Position=UDim2.new(1,-68,0,0); offline.Size=UDim2.fromOffset(62,rowHeight)
             else
-                selectedSet[player.UserId] = nil
+                local choose=create("TextButton",{Name="SelectPlayer",Text=chosen and "SELECTED ✓" or "SELECT",TextSize=9,Font=Enum.Font.GothamBold,TextColor3=Color3.new(1,1,1),BackgroundColor3=chosen and self.Library.Theme.Success or self.Library.Theme.Accent,BorderSizePixel=0,AutoButtonColor=false,Size=UDim2.fromOffset(76,27),Position=UDim2.new(1,-82,0.5,-13)},row)
+                corner(choose,6)
+                choose.MouseEnter:Connect(function() tween(choose,0.12,{BackgroundColor3=self.Library.Theme.Accent2,Size=UDim2.fromOffset(80,29)}) end)
+                choose.MouseLeave:Connect(function() tween(choose,0.12,{BackgroundColor3=chosen and self.Library.Theme.Success or self.Library.Theme.Accent,Size=UDim2.fromOffset(76,27)}) end)
+                choose.MouseButton1Click:Connect(function()
+                    if selectedSet[r.UserId] then
+                        selectedSet[r.UserId]=nil; departed[r.UserId]=nil
+                        for i,p in ipairs(selected) do if p.UserId==r.UserId then table.remove(selected,i); break end end
+                    else
+                        if #selected>=maxPlayers then self.Library:Notify({Title="Limite atingido",Content="Máximo: "..tostring(maxPlayers),Color=self.Library.Theme.Warning}); return end
+                        selectedSet[r.UserId]=true; table.insert(selected,r.Player)
+                    end
+                    render(); if options.Callback then options.Callback(api:Get()) end
+                end)
             end
         end
+        summary.Text=tostring(#selected).." selected   "..(expanded and "▴" or "▾")
     end
-    table.insert(self.Library.Connections, Players.PlayerAdded:Connect(addPlayer))
-    table.insert(self.Library.Connections, Players.PlayerRemoving:Connect(removePlayer))
+    function api:Get()
+        local out={}; for _,p in ipairs(selected) do if p and p.Parent==Players then table.insert(out,p) end end; return out
+    end
+    function api:GetUserIds()
+        local out={}; for id in pairs(selectedSet) do table.insert(out,id) end; table.sort(out); return out
+    end
+    function api:Clear() table.clear(selected); table.clear(selectedSet); table.clear(departed); render(); if options.Callback then options.Callback({}) end end
+    function api:Refresh() render() end
+    function api:SetMaxPlayers(n) maxPlayers=math.max(0,tonumber(n) or math.huge); while #selected>maxPlayers do local p=table.remove(selected); selectedSet[p.UserId]=nil; departed[p.UserId]=nil end; render() end
+    header.MouseButton1Click:Connect(function()
+        expanded=not expanded
+        local h=expanded and math.min(#Players:GetPlayers()*(rowHeight+5)+8,options.MaxHeight or 220) or 0
+        tween(frame,0.2,{Size=UDim2.new(1,0,0,44+h)}); tween(list,0.2,{Size=UDim2.new(1,-14,0,h)})
+        summary.Text=tostring(#selected).." selected   "..(expanded and "▴" or "▾")
+    end)
+    table.insert(self.Library.Connections,Players.PlayerAdded:Connect(function(p)
+        if selectedSet[p.UserId] then
+            local wasAway=departed[p.UserId]~=nil; departed[p.UserId]=nil; table.insert(selected,p)
+            if wasAway then notify("rejoined",p.DisplayName); if options.OnPlayerRejoin then options.OnPlayerRejoin(p) end
+            elseif options.NotifyJoins then notify("joined",p.DisplayName) end
+        elseif options.NotifyJoins then notify("joined",p.DisplayName) end
+        render()
+    end))
+    table.insert(self.Library.Connections,Players.PlayerRemoving:Connect(function(p)
+        if selectedSet[p.UserId] then
+            departed[p.UserId]={UserId=p.UserId,Name=p.Name,DisplayName=p.DisplayName,Player=p,Online=false}
+            for i,v in ipairs(selected) do if v.UserId==p.UserId then table.remove(selected,i); break end end
+            notify("left",p.DisplayName); if options.OnPlayerLeave then options.OnPlayerLeave(p) end
+            render(); if options.Callback then options.Callback(api:Get()) end
+        elseif options.Notify and options.NotifyJoins then notify("left",p.DisplayName) end
+    end))
     render()
     return api
 end
-
 function SectionMethods:CreateKeybind(options)
     options = options or {}
     local key = options.Default or Enum.KeyCode.RightShift
