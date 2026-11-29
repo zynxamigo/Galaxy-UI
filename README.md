@@ -135,3 +135,22 @@ loading:Destroy()
 This project is being built iteratively. The current color picker is a programmable color swatch (not yet a full HSV editor), and the layout currently uses a single-column section flow. Planned improvements include multi-select generic dropdowns, full HSV color editor, config persistence, search, responsive/mobile layout, richer icons, keybind modes, section columns, themes/presets, and accessibility polish.
 
 Use only in experiences where you have permission. This library is a UI framework; callbacks should implement your own game logic.
+
+
+## Full showcase
+
+A complete client-side example is available at [examples/Showcase.client.lua](examples/Showcase.client.lua). It demonstrates every component currently exposed by the library, including the live PlayerDropdown, loading card, notifications, inputs, theme configuration, and cleanup.
+
+### Run the showcase in Roblox Studio
+
+1. Create a **ModuleScript** named `GalaxyUI` inside `ReplicatedStorage`.
+2. Copy the contents of `src/GalaxyUI.lua` into that ModuleScript.
+3. Create a **LocalScript** inside `StarterPlayer > StarterPlayerScripts`.
+4. Copy `examples/Showcase.client.lua` into the LocalScript.
+5. Press Play. Use **RightControl** to hide/show the window.
+
+The showcase uses print/notification callbacks for demonstration; it does not modify other players or implement game-specific actions.
+
+## Current API boundaries
+
+This example covers what exists in the current source; it does not imply that unfinished features are already implemented. In this version, the color picker is a programmable color swatch rather than a full HSV editor, configuration persistence is not implemented, and runtime theme updates do not yet recolor every existing control. These are planned library improvements.
