@@ -287,9 +287,47 @@ function Galaxy.new(config)
         Position = UDim2.new(0, config.SidebarWidth or 174, 0, 54),
         Size = UDim2.new(1, -(config.SidebarWidth or 174), 1, -54),
         BackgroundColor3 = self.Theme.Background,
+        BackgroundTransparency = config.BackgroundImage and 1 or 0,
         BorderSizePixel = 0,
+        ClipsDescendants = true,
     }, main)
     self.Content = content
+
+    -- Optional content background image. Roblox ImageLabels require an asset
+    -- content ID (for example rbxassetid://123); arbitrary HTTPS image URLs
+    -- are not directly supported by the Roblox image renderer.
+    local backgroundImage = create("ImageLabel", {
+        Name = "CustomBackground",
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        Size = UDim2.fromScale(1, 1),
+        Position = UDim2.fromScale(0, 0),
+        Image = "",
+        ImageTransparency = math.clamp(tonumber(config.BackgroundImageTransparency) or 0, 0, 1),
+        ScaleType = config.BackgroundImageScaleType or Enum.ScaleType.Crop,
+        ZIndex = 0,
+        Visible = config.BackgroundImage ~= nil and config.BackgroundImage ~= "",
+    }, content)
+    if config.BackgroundImage then
+        local imageValue = tostring(config.BackgroundImage)
+        if imageValue:match("^%d+$") then
+            imageValue = "rbxassetid://" .. imageValue
+        elseif imageValue:match("^https?://") then
+            warn("[Galaxy UI] BackgroundImage recebeu uma URL HTTPS. O Roblox não exibe URLs externas diretamente em ImageLabel; envie a imagem para o Roblox e use o ID do asset.")
+        end
+        backgroundImage.Image = imageValue
+    end
+    self.BackgroundImage = backgroundImage
+
+    local backgroundOverlay = create("Frame", {
+        Name = "BackgroundOverlay",
+        Size = UDim2.fromScale(1, 1),
+        BackgroundColor3 = config.BackgroundOverlayColor or self.Theme.Background,
+        BackgroundTransparency = math.clamp(tonumber(config.BackgroundOverlayTransparency) or 1, 0, 1),
+        BorderSizePixel = 0,
+        ZIndex = 1,
+    }, content)
+    self.BackgroundOverlay = backgroundOverlay
 
     local notificationHost = create("Frame", {
         Name = "Notifications",
@@ -317,6 +355,57 @@ end
 
 function Galaxy:GetIcon(name)
     return resolveIcon(name)
+end
+
+-- Change the content area's background at runtime.
+-- image accepts a Roblox asset ID/content ID. HTTPS URLs are warned about
+-- because Roblox does not render arbitrary remote image URLs in ImageLabel.
+function Galaxy:SetBackground(image, imageTransparency, overlayColor, overlayTransparency)
+    if not self.BackgroundImage or not self.Content then return false end
+
+    if image == nil or image == "" then
+        self.BackgroundImage.Image = ""
+        self.BackgroundImage.Visible = false
+        self.Content.BackgroundTransparency = 0
+    else
+        local imageValue = tostring(image)
+        if imageValue:match("^%d+$") then
+            imageValue = "rbxassetid://" .. imageValue
+        elseif imageValue:match("^https?://") then
+            warn("[Galaxy UI] URLs HTTPS externas não são suportadas diretamente por ImageLabel. Use o ID de um asset enviado ao Roblox.")
+        end
+        self.BackgroundImage.Image = imageValue
+        self.BackgroundImage.Visible = true
+        self.Content.BackgroundTransparency = 1
+    end
+
+    if imageTransparency ~= nil then
+        self.BackgroundImage.ImageTransparency = math.clamp(tonumber(imageTransparency) or 0, 0, 1)
+    end
+    if overlayColor and typeof(overlayColor) == "Color3" then
+        self.BackgroundOverlay.BackgroundColor3 = overlayColor
+    end
+    if overlayTransparency ~= nil then
+        self.BackgroundOverlay.BackgroundTransparency = math.clamp(tonumber(overlayTransparency) or 1, 0, 1)
+    end
+    return true
+end
+
+function Galaxy:SetBackgroundTransparency(value)
+    if not self.BackgroundImage then return false end
+    self.BackgroundImage.ImageTransparency = math.clamp(tonumber(value) or 0, 0, 1)
+    return true
+end
+
+function Galaxy:SetBackgroundOverlay(color, transparency)
+    if not self.BackgroundOverlay then return false end
+    if typeof(color) == "Color3" then
+        self.BackgroundOverlay.BackgroundColor3 = color
+    end
+    if transparency ~= nil then
+        self.BackgroundOverlay.BackgroundTransparency = math.clamp(tonumber(transparency) or 1, 0, 1)
+    end
+    return true
 end
 
 function Galaxy:SetTheme(theme)
