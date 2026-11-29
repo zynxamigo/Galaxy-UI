@@ -16,6 +16,7 @@ local UI = Galaxy.new({
     Title = "My Script",
     Subtitle = "Made with Galaxy UI",
     ToggleKey = Enum.KeyCode.RightControl,
+    UnlockMouse = true,
     CornerRadius = 14,
     Theme = {
         Accent = Color3.fromRGB(145, 90, 255),
@@ -23,11 +24,12 @@ local UI = Galaxy.new({
     },
 })
 
-local Main = UI:CreateTab("Main", "✦")
+local Main = UI:CreateTab("Main", "house")
 local General = Main:CreateSection("General")
 
 General:CreateButton({
     Name = "Notify",
+    Icon = "bell",
     Callback = function()
         UI:Notify({ Title = "Galaxy", Content = "It works!" })
     end,
@@ -124,7 +126,8 @@ loading:Destroy()
 
 - Window with draggable top bar, close button, sidebar, scrolling tabs, and toggle key.
 - Theme overrides and runtime `SetTheme`.
-- Tabs and sections.
+- Tabs and sections with optional Lucide icons (for example `CreateTab("Main", "house")`). Buttons also accept `Icon = "bell"`.
+- Optional mouse unlock with `UnlockMouse = true`; the previous mouse state is restored when the window is hidden or destroyed.
 - Button, toggle, slider, text input, dropdown, live player dropdown, keybind, color swatch, label, and paragraph.
 - Stacked notifications.
 - Compact customizable loading card with progress.
@@ -132,7 +135,7 @@ loading:Destroy()
 
 ## Notes / roadmap
 
-This project is being built iteratively. The current color picker is a programmable color swatch (not yet a full HSV editor), and the layout currently uses a single-column section flow. Planned improvements include multi-select generic dropdowns, full HSV color editor, config persistence, search, responsive/mobile layout, richer icons, keybind modes, section columns, themes/presets, and accessibility polish.
+This project is being built iteratively. The current color picker is a programmable color swatch (not yet a full HSV editor), and the layout currently uses a single-column section flow. Planned improvements include multi-select generic dropdowns, full HSV color editor, config persistence, search, responsive/mobile layout, full HSV color editor, config persistence, search, responsive/mobile layout, keybind modes, section columns, themes/presets, and accessibility polish.
 
 Use only in experiences where you have permission. This library is a UI framework; callbacks should implement your own game logic.
 
