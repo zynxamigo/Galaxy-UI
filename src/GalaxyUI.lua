@@ -126,6 +126,23 @@ function Galaxy.new(config)
     self.Destroyed = false
     self.Visible = true
 
+    -- Optional cursor unlock while the window is visible.
+    self.UnlockMouse = config.UnlockMouse == true
+    self.OriginalMouseBehavior = UserInputService.MouseBehavior
+    self.OriginalMouseIconEnabled = UserInputService.MouseIconEnabled
+
+    self._UpdateMouse = function()
+        if not self.UnlockMouse then return end
+
+        if self.Visible then
+            UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+            UserInputService.MouseIconEnabled = true
+        else
+            UserInputService.MouseBehavior = self.OriginalMouseBehavior
+            UserInputService.MouseIconEnabled = self.OriginalMouseIconEnabled
+        end
+    end
+
     local playerGui = LocalPlayer:WaitForChild("PlayerGui")
     local gui = create("ScreenGui", {
         Name = config.Name or "GalaxyUI",
@@ -135,6 +152,7 @@ function Galaxy.new(config)
         DisplayOrder = config.DisplayOrder or 50,
     }, playerGui)
     self.Gui = gui
+    self._UpdateMouse()
 
     local main = create("Frame", {
         Name = "Main",
@@ -229,8 +247,9 @@ function Galaxy.new(config)
 end
 
 function Galaxy:SetVisible(value)
-    self.Visible = value
-    if self.Main then self.Main.Visible = value end
+    self.Visible = value == true
+    if self.Main then self.Main.Visible = self.Visible end
+    if self._UpdateMouse then self._UpdateMouse() end
 end
 
 function Galaxy:SetTheme(theme)
@@ -797,6 +816,13 @@ end
 function Galaxy:Destroy()
     if self.Destroyed then return end
     self.Destroyed = true
+
+    -- Restore the cursor state that was active before creating the window.
+    if self.UnlockMouse then
+        UserInputService.MouseBehavior = self.OriginalMouseBehavior
+        UserInputService.MouseIconEnabled = self.OriginalMouseIconEnabled
+    end
+
     for _, connection in ipairs(self.Connections) do pcall(function() connection:Disconnect() end) end
     if self.Gui then self.Gui:Destroy() end
 end
