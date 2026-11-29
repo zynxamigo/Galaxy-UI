@@ -78,6 +78,36 @@ General:CreateKeybind({
 })
 ```
 
+## Custom image background
+
+The content area can use a Roblox image asset as its background. Set the image when creating the window:
+
+```lua
+local UI = Galaxy.new({
+    Title = "My interface",
+    BackgroundImage = "rbxassetid://1234567890",
+    BackgroundImageTransparency = 0.2,
+    BackgroundImageScaleType = Enum.ScaleType.Crop,
+    BackgroundOverlayColor = Color3.fromRGB(12, 8, 24),
+    BackgroundOverlayTransparency = 0.35,
+})
+```
+
+You can also change it while the interface is open:
+
+```lua
+UI:SetBackground("rbxassetid://1234567890", 0.15,
+    Color3.fromRGB(10, 10, 20), 0.4)
+
+UI:SetBackgroundTransparency(0.25)
+UI:SetBackgroundOverlay(Color3.fromRGB(20, 0, 35), 0.5)
+
+-- Remove the image and restore the solid background:
+UI:SetBackground(nil)
+```
+
+`BackgroundImage` accepts a numeric asset ID, an `rbxassetid://` content ID, or another Roblox-supported image content ID. Roblox does **not** display arbitrary external HTTPS image URLs directly in an `ImageLabel`; upload the image to Roblox and use its asset ID. `BackgroundImageScaleType` accepts an `Enum.ScaleType` such as `Crop`, `Fit`, or `Stretch`.
+
 ## Live PlayerDropdown
 
 The player selector tracks `Players.PlayerAdded` and `Players.PlayerRemoving`, sorts current players, supports a selection limit, and remembers selected UserIds when someone leaves. If the same UserId joins again, the new Player instance is reselected.
@@ -126,6 +156,7 @@ loading:Destroy()
 
 - Window with draggable top bar, close button, sidebar, scrolling tabs, and toggle key.
 - Theme overrides and runtime `SetTheme`.
+- Customizable image background with image opacity, color overlay, scale type, and runtime setters.
 - Tabs and sections with optional Lucide icons (for example `CreateTab("Main", "house")`). Buttons also accept `Icon = "bell"`.
 - Optional mouse unlock with `UnlockMouse = true`; the previous mouse state is restored when the window is hidden or destroyed.
 - Button, toggle, slider, text input, dropdown, live player dropdown, keybind, color swatch, label, and paragraph.
